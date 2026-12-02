@@ -19,10 +19,12 @@ INK = (32, 28, 24, 255)        # 墨 --ink
 RED = (192, 57, 43, 255)       # 唯一的紅 --red
 FONT = ("/System/Library/Fonts/Supplemental/Songti.ttc", 2)  # Songti TC Bold
 
-# (raw file, line 1 in ink, line 2 in red)
+# (raw file, line 1 in ink, line 2 in red[, devices]) — default: all devices
 SHOTS = [
     ("1_calendar.png", "這個月手氣", "一眼看完"),
     ("2_stats.png", "勝率、連勝", "半年趨勢都清楚"),
+    # iPad's stats page already shows 牌友同場統計 without scrolling, so this one is iPhone-only
+    ("6_rivals.png", "跟誰同桌最常贏", "牌友勝率一目了然", {"iphone"}),
     ("4_add.png", "十秒記一局", "散場前就記好"),
     ("3_players.png", "自動備份＋匯出", "換機也帶得走"),
 ]
@@ -74,7 +76,8 @@ for dev, (_, out, W, H, *_rest) in DEVICES.items():
     od = os.path.join(HERE, out)
     os.makedirs(od, exist_ok=True)
     imgs = []
-    for i, (raw, l1, l2) in enumerate(SHOTS, 1):
+    shots = [s[:3] for s in SHOTS if len(s) < 4 or dev in s[3]]
+    for i, (raw, l1, l2) in enumerate(shots, 1):
         img = make(dev, raw, l1, l2)
         img.save(os.path.join(od, f"{i:02d}_{raw.split('_', 1)[1]}"))
         imgs.append(img)

@@ -150,7 +150,14 @@ h2 em { font-style: normal; color: var(--red); }
 .st-phone { right: 230px; top: 110px; width: 400px; --rot: -2deg; }
 
 /* ===========================================
-   SLIDE 5 — ADD A RECORD
+   SLIDE 5 — RIVALS (per-player stats)
+   =========================================== */
+.riv-copy { position: absolute; left: var(--pad); top: 210px; width: 960px; }
+.riv-copy h2 { margin-top: 28px; }
+.riv-phone { right: 220px; top: 110px; width: 400px; --rot: 2deg; }
+
+/* ===========================================
+   SLIDE 6 — ADD A RECORD
    =========================================== */
 .add-copy { position: absolute; left: var(--pad); top: 200px; width: 1000px; }
 .add-copy h2 { margin-top: 28px; }
@@ -271,6 +278,21 @@ h2 em { font-style: normal; color: var(--red); }
             <p class="st-note rv" style="--d:.8s">近 6 個月逐月長條圖，累計贏得、累計輸掉一併列出。<br>（畫面數字為示範資料）</p>
         </div>
         <div class="phone st-phone rv-phone" style="--d:.35s"><img src="mahjong-pitch-assets/2_stats.png" alt="戰績統計頁"></div>
+    </section>
+
+    <!-- ========== RIVALS ========== -->
+    <section class="slide" aria-label="牌友同場統計">
+        <div class="chrome"><span class="mark"><span class="seal">紅中</span>麻將戰績</span><span>牌友同場統計</span></div>
+        <div class="riv-copy">
+            <div class="eyebrow rv" style="--d:.1s">牌友同場統計</div>
+            <h2 class="rv" style="--d:.2s">跟誰同桌，<br><em>最常贏</em>？</h2>
+            <div class="facts">
+                <div class="rv" style="--d:.4s"><span class="k">同場</span><span>每位牌友和你同桌了幾場</span></div>
+                <div class="rv" style="--d:.5s"><span class="k">勝率</span><span>跟他同桌時，你贏的比例</span></div>
+                <div class="rv" style="--d:.6s"><span class="k">累計</span><span>記一局時點選同桌牌友，自動統計</span></div>
+            </div>
+        </div>
+        <div class="phone riv-phone rv-phone" style="--d:.35s"><img src="mahjong-pitch-assets/6_rivals.png" alt="牌友同場統計"></div>
     </section>
 
     <!-- ========== ADD A RECORD ========== -->

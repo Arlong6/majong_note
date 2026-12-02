@@ -1,16 +1,19 @@
 """App Store screenshots (6.9", 1320x2868, zh-Hant) for 麻將戰績.
 
-Raw screens in raw/ come from the web build with seeded demo data
-(scratch Playwright script, 440x956 @3x). Output: zh-Hant/0N_*.png + sheet.png.
+Raw screens come from the web build with seeded demo data (scratch Playwright script):
+raw/ at 440x956 @3x (iPhone 6.9"), raw-ipad/ at 1032x1376 @2x (iPad 13").
+Output: zh-Hant/ (iPhone, 1320x2868) and zh-Hant-ipad/ (2064x2752), plus sheet*.png.
 Usage: python3 marketing/store-screenshots/gen_store_shots.py
 """
 import os
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-RAW = os.path.join(HERE, "raw")
-OUT = os.path.join(HERE, "zh-Hant")
-W, H = 1320, 2868
+# name: (raw dir, out dir, canvas W, H, caption size, caption top, shot scale, shot top, corner radius)
+DEVICES = {
+    "iphone": ("raw", "zh-Hant", 1320, 2868, 124, 190, 0.68, 660, 64),
+    "ipad": ("raw-ipad", "zh-Hant-ipad", 2064, 2752, 150, 170, 0.72, 640, 48),
+}
 PAPER = (244, 238, 225, 255)   # 米紙 --paper
 INK = (32, 28, 24, 255)        # 墨 --ink
 RED = (192, 57, 43, 255)       # 唯一的紅 --red
@@ -41,22 +44,21 @@ def assert_glyphs(text):
 _probe = ImageDraw.Draw(Image.new("RGB", (10, 10)))
 
 
-def make(raw, l1, l2):
+def make(dev, raw, l1, l2):
+    raw_dir, _, W, H, fsize, y, sc, py, rad = DEVICES[dev]
     assert_glyphs(l1 + l2)
     cv = Image.new("RGBA", (W, H), PAPER)
     d = ImageDraw.Draw(cv)
-    f = load(124)
+    f = load(fsize)
     while f.size > 60 and max(_probe.textlength(t, font=f) for t in (l1, l2)) > W - 170:
         f = load(f.size - 4)
-    y = 190
     for line, color in ((l1, INK), (l2, RED)):
         d.text(((W - _probe.textlength(line, font=f)) / 2, y), line, font=f, fill=color)
         y += int(f.size * 1.3)
-    shot = Image.open(os.path.join(RAW, raw)).convert("RGBA")
-    sc = 0.68
+    shot = Image.open(os.path.join(HERE, raw_dir, raw)).convert("RGBA")
     sw, sh = int(shot.width * sc), int(shot.height * sc)
     shot = shot.resize((sw, sh), Image.LANCZOS)
-    x, py, rad = (W - sw) // 2, 660, 64
+    x = (W - sw) // 2
     mask = Image.new("L", (sw, sh), 0)
     ImageDraw.Draw(mask).rounded_rectangle([0, 0, sw, sh], rad, fill=255)
     shd = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -68,16 +70,18 @@ def make(raw, l1, l2):
     return cv.convert("RGB")
 
 
-os.makedirs(OUT, exist_ok=True)
-imgs = []
-for i, (raw, l1, l2) in enumerate(SHOTS, 1):
-    img = make(raw, l1, l2)
-    img.save(os.path.join(OUT, f"{i:02d}_{raw.split('_', 1)[1]}"))
-    imgs.append(img)
-th = 760
-tw = int(W * th / H)
-sheet = Image.new("RGB", (tw * len(imgs), th), (255, 255, 255))
-for i, im in enumerate(imgs):
-    sheet.paste(im.resize((tw, th)), (i * tw, 0))
-sheet.save(os.path.join(HERE, "sheet.png"))
-print("done ->", OUT)
+for dev, (_, out, W, H, *_rest) in DEVICES.items():
+    od = os.path.join(HERE, out)
+    os.makedirs(od, exist_ok=True)
+    imgs = []
+    for i, (raw, l1, l2) in enumerate(SHOTS, 1):
+        img = make(dev, raw, l1, l2)
+        img.save(os.path.join(od, f"{i:02d}_{raw.split('_', 1)[1]}"))
+        imgs.append(img)
+    th = 760
+    tw = int(W * th / H)
+    sheet = Image.new("RGB", (tw * len(imgs), th), (255, 255, 255))
+    for i, im in enumerate(imgs):
+        sheet.paste(im.resize((tw, th)), (i * tw, 0))
+    sheet.save(os.path.join(HERE, "sheet.png" if dev == "iphone" else f"sheet-{dev}.png"))
+    print("done ->", od)

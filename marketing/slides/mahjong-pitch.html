@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>麻將戰績 — 產品簡介</title>
+
+<!-- Fonts: Noto Serif TC for brush-like headlines, Noto Sans TC for body,
+     Archivo for the big scoreboard numerals (echoes the app hero) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+/* ===========================================
+   THEME TOKENS
+   The app's ink-and-seal system: rice paper, ink,
+   and exactly one red (wins + the 紅中 seal).
+   =========================================== */
+:root {
+    --stage-bg: #e8e0cf;
+    --slide-bg: #f4eee1;
+    --card: #faf6ec;
+    --ink: #201c18;
+    --ink2: #4a433c;
+    --muted: #8f8778;
+    --line: #d8cfbc;
+    --red: #c0392b;
+    --red-soft: rgba(192, 57, 43, .10);
+    --font-num: 'Archivo', 'Noto Sans TC', sans-serif;
+    --font-head: 'Noto Serif TC', serif;
+    --font-body: 'Noto Sans TC', sans-serif;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --pad: 140px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ===========================================
+   FIXED 16:9 STAGE (viewport-base.css, full)
+   =========================================== */
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--stage-bg, #000); }
+.deck-viewport { position: fixed; inset: 0; overflow: hidden; background: var(--stage-bg, #000); }
+.deck-stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; background: var(--slide-bg, #fff); }
+.slide { position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden; display: block; visibility: hidden; opacity: 0; pointer-events: none; background: var(--slide-bg, #fff); }
+.slide.active, .slide.visible { visibility: visible; opacity: 1; pointer-events: auto; z-index: 1; }
+img, video, canvas, svg { max-width: 100%; max-height: 100%; }
+.deck-controls { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 1000; }
+@media print {
+    html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
+    .deck-viewport { position: static; overflow: visible; background: #fff; }
+    .deck-stage { position: static; width: auto; height: auto; transform: none !important; background: none; }
+    .slide { position: relative; display: block !important; visibility: visible !important; opacity: 1 !important; pointer-events: auto !important; width: 1920px; height: 1080px; break-after: page; page-break-after: always; }
+    .slide:last-child { break-after: auto; page-break-after: auto; }
+    .deck-controls { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.2s !important; }
+}
+
+/* ===========================================
+   RICE PAPER SURFACE
+   Faint fibre speckle + a soft ink wash in one corner.
+   =========================================== */
+.slide {
+    background:
+        radial-gradient(ellipse at 92% 108%, rgba(32,28,24,.07), transparent 50%),
+        radial-gradient(circle at 20% 30%, rgba(32,28,24,.025) 0 1px, transparent 1.5px) 0 0 / 23px 29px,
+        var(--slide-bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+}
+.slide.dark { background: radial-gradient(ellipse at 15% 100%, rgba(192,57,43,.16), transparent 55%), var(--ink); color: #efe8da; }
+
+/* Deck chrome: seal mark top-left, section name top-right */
+.chrome { position: absolute; left: var(--pad); right: var(--pad); top: 60px; display: flex; justify-content: space-between; align-items: center; font: 500 22px var(--font-body); color: var(--muted); }
+.chrome .mark { display: flex; align-items: center; gap: 16px; font: 700 26px var(--font-head); color: var(--ink); }
+.dark .chrome { color: #8f877a; }
+.dark .chrome .mark { color: #efe8da; }
+
+/* 紅中 seal: the only decorative red in the deck */
+.seal { display: inline-grid; place-items: center; border: 3px solid var(--red); border-radius: 12px; color: var(--red); font: 900 1em/1 var(--font-head); letter-spacing: -.08em; box-shadow: 0 0 0 4px var(--slide-bg), 0 0 0 5px rgba(192,57,43,.18); }
+.chrome .seal { width: 44px; height: 44px; font-size: 17px; border-width: 2px; border-radius: 8px; transform: rotate(-4deg); }
+.dark .seal { box-shadow: 0 0 0 4px var(--ink), 0 0 0 5px rgba(192,57,43,.35); }
+
+.eyebrow { font: 700 26px var(--font-body); letter-spacing: .14em; color: var(--muted); }
+h2 { font: 900 96px/1.25 var(--font-head); letter-spacing: 0; }
+h2 em { font-style: normal; color: var(--red); }
+.lead { font: 400 38px/1.7 var(--font-body); color: var(--ink2); }
+.dark .lead { color: #b8ae9e; }
+
+/* Phone screenshot frame */
+.phone { position: absolute; border-radius: 56px; overflow: hidden; box-shadow: 0 0 0 10px #fbf8f1, 0 0 0 11px var(--line), 0 50px 90px -30px rgba(60,45,30,.45); }
+.phone img { display: block; width: 100%; height: auto; max-height: none; }
+.dark .phone { box-shadow: 0 0 0 10px #2c2723, 0 0 0 11px #3b352f, 0 50px 90px -30px rgba(0,0,0,.7); }
+
+/* ===========================================
+   ENTRANCE ANIMATION
+   .rv children of the active slide rise in, staggered by --d.
+   .stamp lands like a seal pressed onto paper.
+   =========================================== */
+.rv { opacity: 0; transform: translateY(28px); transition: opacity .8s var(--ease), transform .8s var(--ease); transition-delay: var(--d, 0s); }
+.slide.active .rv { opacity: 1; transform: none; }
+.rv-phone { opacity: 0; transform: translateY(60px) rotate(2deg); transition: opacity 1s var(--ease), transform 1.2s var(--ease); transition-delay: var(--d, .3s); }
+.slide.active .rv-phone { opacity: 1; transform: rotate(var(--rot, 0deg)); }
+.stamp { opacity: 0; transform: scale(1.6) rotate(var(--srot, -6deg)); transition: opacity .25s ease, transform .6s var(--ease); transition-delay: var(--d, .6s); }
+.slide.active .stamp { opacity: 1; transform: scale(1) rotate(var(--srot, -6deg)); }
+
+/* ===========================================
+   SLIDE 1 — TITLE
+   =========================================== */
+.t-title { position: absolute; left: var(--pad); top: 250px; font: 900 200px/1 var(--font-head); letter-spacing: .02em; }
+.t-seal { position: absolute; left: 980px; top: 210px; width: 150px; height: 150px; font-size: 58px; border-width: 5px; border-radius: 22px; --srot: -8deg; }
+.t-lead { position: absolute; left: var(--pad); top: 560px; width: 980px; font: 700 64px/1.45 var(--font-head); }
+.t-sub { position: absolute; left: var(--pad); top: 800px; font: 400 32px var(--font-body); color: var(--muted); }
+.t-phone { right: 220px; top: 110px; width: 400px; --rot: 3deg; }
+
+/* ===========================================
+   SLIDE 2 — STATEMENT
+   =========================================== */
+.stmt { position: absolute; left: var(--pad); top: 280px; width: 1500px; }
+.stmt h2 { font-size: 112px; margin-top: 40px; }
+.stmt .lead { margin-top: 56px; }
+
+/* ===========================================
+   SLIDE 3 — CALENDAR
+   =========================================== */
+.cal-copy { position: absolute; left: var(--pad); top: 210px; width: 960px; }
+.cal-copy h2 { margin-top: 28px; }
+.facts { margin-top: 64px; }
+.facts div { display: grid; grid-template-columns: 220px 1fr; align-items: center; padding: 28px 0; border-top: 1px solid var(--line); font: 400 34px/1.5 var(--font-body); }
+.facts div:last-child { border-bottom: 1px solid var(--line); }
+.facts .k { font: 700 26px var(--font-body); color: var(--muted); letter-spacing: .08em; }
+.dot { display: inline-block; width: 18px; height: 18px; border-radius: 50%; vertical-align: 4px; margin-right: 10px; }
+.dot.w { background: var(--red); }
+.dot.l { background: var(--ink2); margin-left: 28px; }
+.cal-phone { right: 220px; top: 110px; width: 400px; --rot: 2deg; }
+
+/* ===========================================
+   SLIDE 4 — STATS (dark)
+   =========================================== */
+.st-copy { position: absolute; left: var(--pad); top: 190px; width: 1060px; }
+.st-copy h2 { margin-top: 24px; font-size: 84px; }
+.nums { margin-top: 64px; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid #3b352f; border-bottom: 1px solid #3b352f; }
+.nums > div { padding: 44px 0 48px; }
+.nums > div + div { padding-left: 48px; border-left: 1px solid #3b352f; }
+.nums .k { font: 700 22px var(--font-body); letter-spacing: .12em; color: #8f877a; }
+.nums .v { font: 900 88px/1 var(--font-num); margin-top: 22px; color: #efe8da; }
+.nums .v small { font: 700 32px var(--font-body); margin-left: 6px; color: #b8ae9e; }
+.nums .v.red { color: #e0604f; }
+.st-note { margin-top: 40px; font: 400 28px/1.6 var(--font-body); color: #b8ae9e; }
+.st-phone { right: 230px; top: 110px; width: 400px; --rot: -2deg; }
+
+/* ===========================================
+   SLIDE 5 — ADD A RECORD
+   =========================================== */
+.add-copy { position: absolute; left: var(--pad); top: 200px; width: 1000px; }
+.add-copy h2 { margin-top: 28px; }
+.steps { margin-top: 70px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+.steps div { background: var(--card); border: 1px solid var(--line); border-radius: 26px; padding: 34px 30px 36px; }
+.steps span { display: block; font: 700 36px/1.35 var(--font-head); }
+.steps div:last-child { background: var(--ink); border-color: var(--ink); color: #efe8da; }
+.add-foot { margin-top: 48px; font: 400 32px/1.6 var(--font-body); color: var(--ink2); }
+.add-phone { right: 220px; top: 110px; width: 400px; --rot: 2deg; }
+
+/* ===========================================
+   SLIDE 6 — BACKUP LAYERS
+   =========================================== */
+.bk-copy { position: absolute; left: var(--pad); top: 200px; width: 1040px; }
+.bk-copy h2 { margin-top: 28px; }
+.layers { margin-top: 64px; }
+.layers div { display: grid; grid-template-columns: 90px 1fr; padding: 26px 0; border-top: 1px solid var(--line); }
+.layers div:last-child { border-bottom: 1px solid var(--line); }
+.layers b { font: 900 44px/1.2 var(--font-num); color: var(--muted); }
+.layers strong { display: block; font: 700 38px/1.3 var(--font-head); }
+.layers span { display: block; margin-top: 6px; font: 400 28px/1.5 var(--font-body); color: var(--ink2); }
+.bk-phone { right: 220px; top: 110px; width: 400px; --rot: -2deg; }
+
+/* ===========================================
+   SLIDE 7 — PRINCIPLES
+   =========================================== */
+.pr-head { position: absolute; left: var(--pad); top: 200px; }
+.pr-head h2 { margin-top: 28px; }
+.pr { position: absolute; left: var(--pad); right: var(--pad); top: 520px; display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 48px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.pr > div { padding: 56px 0 60px; }
+.pr .big { font: 900 76px var(--font-head); }
+.pr .big em { font-style: normal; color: var(--red); }
+.pr p { font: 400 28px/1.6 var(--font-body); color: var(--ink2); margin-top: 20px; }
+.pr-foot { position: absolute; left: var(--pad); top: 920px; font: 400 32px var(--font-body); color: var(--muted); }
+
+/* ===========================================
+   SLIDE 8 — CLOSING
+   =========================================== */
+.end { position: absolute; left: var(--pad); top: 270px; width: 900px; }
+.end h2 { font-size: 120px; line-height: 1.25; }
+.end .links { margin-top: 80px; display: flex; gap: 72px; }
+.end .links div { font: 400 30px var(--font-body); }
+.end .links .k { display: block; font: 700 22px var(--font-body); letter-spacing: .12em; color: var(--muted); margin-bottom: 12px; }
+.end-pair { position: absolute; right: 200px; top: 140px; width: 640px; height: 820px; }
+.end-pair .phone { width: 330px; }
+.end-pair .p1 { left: 0; top: 60px; --rot: -4deg; }
+.end-pair .p2 { right: 0; top: 0; --rot: 4deg; }
+
+/* ===========================================
+   PROGRESS (outside the stage)
+   =========================================== */
+.progress { position: fixed; left: 0; top: 0; width: 100%; height: 3px; background: var(--red); z-index: 1000; transform-origin: left; transform: scaleX(0); transition: transform .4s var(--ease); }
+
+/* ===========================================
+   INLINE EDITING (hidden until hotzone hover or E)
+   =========================================== */
+.edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
+.edit-toggle { position: fixed; top: 16px; left: 16px; z-index: 10001; opacity: 0; pointer-events: none; transition: opacity .3s ease; font: 700 12px var(--font-body); letter-spacing: .15em; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; cursor: pointer; }
+.edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+.edit-toggle.active { color: var(--red); border-color: var(--red); }
+[contenteditable="true"] { outline: 1px dashed rgba(192,57,43,.55); outline-offset: 4px; }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="edit-hotzone"></div>
+<button class="edit-toggle" id="editToggle" title="Edit mode (E)">EDIT</button>
+
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage">
+
+    <!-- ========== TITLE ========== -->
+    <section class="slide active" aria-label="封面">
+        <div class="chrome"><span class="mark"><span class="seal">紅中</span>麻將戰績</span><span>iOS App</span></div>
+        <div class="t-title rv" style="--d:.1s">麻將戰績</div>
+        <div class="seal t-seal stamp" style="--d:.55s">紅中</div>
+        <p class="t-lead rv" style="--d:.35s">每一局都記下來，<br>才知道誰是真的贏家。</p>
+        <p class="t-sub rv" style="--d:.6s">iOS · 免費 · 無廣告 · 資料只存在手機裡</p>
+        <div class="phone t-phone rv-phone" style="--d:.4s"><img src="mahjong-pitch-assets/1_calendar.png" alt="麻將戰績日曆主畫面"></div>
+    </section>
+
+    <!-- ========== STATEMENT ========== -->
+    <section class="slide" aria-label="為什麼">
+        <div class="chrome"><span class="mark"><span class="seal">紅中</span>麻將戰績</span><span>為什麼</span></div>
+        <div class="stmt">
+            <div class="eyebrow rv" style="--d:.1s">打了一整年</div>
+            <h2 class="rv" style="--d:.25s">你記得的，<br>通常都是<em>贏的那幾把</em>。</h2>
+            <p class="lead rv" style="--d:.5s">靠記憶算的帳不準。每局花十秒記下來，<br>輸贏多少、手氣好壞，數字會說實話。</p>
+        </div>
+    </section>
+
+    <!-- ========== CALENDAR ========== -->
+    <section class="slide" aria-label="日曆戰績">
+        <div class="chrome"><span class="mark"><span class="seal">紅中</span>麻將戰績</span><span>日曆戰績</span></div>
+        <div class="cal-copy">
+            <div class="eyebrow rv" style="--d:.1s">打開就看到</div>
+            <h2 class="rv" style="--d:.2s">這個月手氣，<br><em>一眼看完</em>。</h2>
+            <div class="facts">
+                <div class="rv" style="--d:.4s"><span class="k">日曆</span><span><i class="dot w"></i>贏<i class="dot l"></i>輸，每天一個點</span></div>
+                <div class="rv" style="--d:.5s"><span class="k">合計</span><span>本月合計與總結算，隨時更新</span></div>
+                <div class="rv" style="--d:.6s"><span class="k">紀錄</span><span>點任一天，查看或補記當天牌局</span></div>
+            </div>
+        </div>
+        <div class="phone cal-phone rv-phone" style="--d:.35s"><img src="mahjong-pitch-assets/1_calendar.png" alt="日曆與最近紀錄"></div>
+    </section>
+
+    <!-- ========== STATS ========== -->
+    <section class="slide dark" aria-label="戰績統計">
+        <div class="chrome"><span class="mark"><span class="seal">紅中</span>麻將戰績</span><span>戰績統計</span></div>
+        <div class="st-copy">
+            <div class="eyebrow rv" style="--d:.1s">不靠感覺</div>
+            <h2 class="rv" style="--d:.2s">勝率、連勝、<em>半年趨勢</em>。</h2>
+            <div class="nums">
+                <div class="rv" style="--d:.4s"><div class="k">勝率</div><div class="v red">65<small>%</small></div></div>
+                <div class="rv" style="--d:.5s"><div class="k">目前連勝</div><div class="v">6<small>場</small></div></div>
+                <div class="rv" style="--d:.6s"><div class="k">淨損益</div><div class="v red">+13.2<small>k</small></div></div>
+            </div>
+            <p class="st-note rv" style="--d:.8s">近 6 個月逐月長條圖，累計贏得、累計輸掉一併列出。<br>（畫面數字為示範資料）</p>
+        </div>
+        <div class="phone st-phone rv-phone" style="--d:.35s"><img src="mahjong-pitch-assets/2_stats.png" alt="戰績統計頁"></div>
+    </section>
+
+    <!-- ========== ADD A RECORD ========== -->
+    <section class="slide" aria-label="記一筆">
+        <div class="chrome"><span class="mark"><span class="seal">紅中</span>麻將戰績</span><span>記一筆</span></div>
+        <div class="add-copy">
+            <div class="eyebrow rv" style="--d:.1s">散場前就記好</div>
+            <h2 class="rv" style="--d:.2s">十秒記一局，<br><em>不拖到明天</em>。</h2>
+            <div class="steps">
+                <div class="rv" style="--d:.4s"><span>贏錢<br>或輸錢</span></div>
+                <div class="rv" style="--d:.5s"><span>輸入<br>金額</span></div>
+                <div class="rv" style="--d:.6s"><span>點選<br>同桌牌友</span></div>
+                <div class="rv" style="--d:.7s"><span>儲存<br>紀錄</span></div>
+            </div>
+            <p class="add-foot rv" style="--d:.85s">備註可以留一句戰報，日後翻得到哪天自摸三家。</p>
+        </div>
+        <div class="phone add-phone rv-phone" style="--d:.35s"><img src="mahjong-pitch-assets/4_add.png" alt="新增紀錄畫面"></div>
+    </section>
+
+    <!-- ========== BACKUP ========== -->
+    <section class="slide" aria-label="資料備份">
+        <div class="chrome"><span class="mark"><span class="seal">紅中</span>麻將戰績</span><span>資料備份</span></div>
+        <div class="bk-copy">
+            <div class="eyebrow rv" style="--d:.1s">記了一整年，不能說沒就沒</div>
+            <h2 class="rv" style="--d:.2s">三層備份，<br><em>換機也帶得走</em>。</h2>
+            <div class="layers">
+                <div class="rv" style="--d:.4s"><b>1</b><p><strong>每次儲存自動備份</strong><span>寫入前先留一份，資料異常時主動提醒。</span></p></div>
+                <div class="rv" style="--d:.5s"><b>2</b><p><strong>每日快照，保留 7 天</strong><span>可以從自動備份還原到前幾天的狀態。</span></p></div>
+                <div class="rv" style="--d:.6s"><b>3</b><p><strong>手動匯出備份檔</strong><span>檔案不會隨 App 刪除，換新手機直接匯入。</span></p></div>
+            </div>
+        </div>
+        <div class="phone bk-phone rv-phone" style="--d:.35s"><img src="mahjong-pitch-assets/3_players.png" alt="牌友名單與資料備份"></div>
+    </section>
+
+    <!-- ========== PRINCIPLES ========== -->
+    <section class="slide" aria-label="原則">
+        <div class="chrome"><span class="mark"><span class="seal">紅中</span>麻將戰績</span><span>原則</span></div>
+        <div class="pr-head">
+            <div class="eyebrow rv" style="--d:.1s">牌桌上的事，留在你手機裡</div>
+            <h2 class="rv" style="--d:.2s">記帳的工具，<em>不該多管閒事</em>。</h2>
+        </div>
+        <div class="pr">
+            <div class="rv" style="--d:.35s"><div class="big"><em>免</em>帳號</div><p>打開就能用，不必註冊。</p></div>
+            <div class="rv" style="--d:.45s"><div class="big"><em>全</em>離線</div><p>不連網，資料只在本機。</p></div>
+            <div class="rv" style="--d:.55s"><div class="big"><em>零</em>追蹤</div><p>不收集任何個人資料。</p></div>
+            <div class="rv" style="--d:.65s"><div class="big"><em>無</em>廣告</div><p>免費，也不塞廣告。</p></div>
+        </div>
+        <p class="pr-foot rv" style="--d:.85s">輸贏記錄只存在這支手機，連開發者也看不到。</p>
+    </section>
+
+    <!-- ========== CLOSING ========== -->
+    <section class="slide" aria-label="結尾">
+        <div class="chrome"><span class="mark"><span class="seal">紅中</span>麻將戰績</span><span>App Store</span></div>
+        <div class="end">
+            <h2 class="rv" style="--d:.1s">下一局，<br><em>記下來</em>。</h2>
+            <div class="links rv" style="--d:.4s">
+                <div><span class="k">下載</span>App Store · id6760577332</div>
+                <div><span class="k">支援</span>iPhone · iOS 16 以上</div>
+            </div>
+        </div>
+        <div class="end-pair">
+            <div class="phone p1 rv-phone" style="--d:.3s"><img src="mahjong-pitch-assets/1_calendar.png" alt="日曆戰績"></div>
+            <div class="phone p2 rv-phone" style="--d:.45s"><img src="mahjong-pitch-assets/2_stats.png" alt="戰績統計"></div>
+        </div>
+    </section>
+
+</main>
+</div>
+
+<script>
+/* ===========================================
+   SLIDE PRESENTATION CONTROLLER
+   Stage scaling, keyboard / wheel / touch navigation, progress.
+   Exposes a global `deck` with show(i) for scripted capture.
+   =========================================== */
+class SlidePresentation {
+    constructor() {
+        this.slides = document.querySelectorAll('.slide');
+        this.stage = document.getElementById('deckStage');
+        this.progress = document.getElementById('progress');
+        this.current = 0;
+        this.wheelLock = false;
+        this.setupStageScale();
+        this.setupKeyboardNav();
+        this.setupWheelNav();
+        this.setupTouchNav();
+        this.show(0);
+    }
+    setupStageScale() {
+        const scale = () => {
+            const f = Math.min(innerWidth / 1920, innerHeight / 1080);
+            this.stage.style.transform = `translate(${(innerWidth - 1920 * f) / 2}px, ${(innerHeight - 1080 * f) / 2}px) scale(${f})`;
+        };
+        scale();
+        addEventListener('resize', scale);
+    }
+    setupKeyboardNav() {
+        document.addEventListener('keydown', (e) => {
+            if (e.target.isContentEditable) return;
+            if (['ArrowRight', 'ArrowDown', ' ', 'PageDown'].includes(e.key)) { e.preventDefault(); this.show(this.current + 1); }
+            if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); this.show(this.current - 1); }
+            if (e.key === 'Home') this.show(0);
+            if (e.key === 'End') this.show(this.slides.length - 1);
+        });
+    }
+    setupWheelNav() {
+        addEventListener('wheel', (e) => {
+            if (this.wheelLock || Math.abs(e.deltaY) < 30) return;
+            this.wheelLock = true;
+            this.show(this.current + (e.deltaY > 0 ? 1 : -1));
+            setTimeout(() => (this.wheelLock = false), 700);
+        }, { passive: true });
+    }
+    setupTouchNav() {
+        let x0 = null;
+        addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+        addEventListener('touchend', (e) => {
+            if (x0 === null) return;
+            const dx = e.changedTouches[0].clientX - x0;
+            if (Math.abs(dx) > 50) this.show(this.current + (dx < 0 ? 1 : -1));
+            x0 = null;
+        });
+    }
+    show(i) {
+        this.current = Math.max(0, Math.min(i, this.slides.length - 1));
+        this.slides.forEach((s, k) => {
+            s.classList.toggle('active', k === this.current);
+            s.classList.toggle('visible', k === this.current);
+        });
+        this.progress.style.transform = `scaleX(${(this.current + 1) / this.slides.length})`;
+    }
+}
+const deck = new SlidePresentation();
+
+/* ===========================================
+   INLINE EDITOR
+   E or top-left hotzone toggles; edits autosave to localStorage;
+   Cmd/Ctrl+S downloads the edited HTML.
+   =========================================== */
+const editor = {
+    isActive: false,
+    key: 'mahjong-pitch-edits',
+    targets() { return document.querySelectorAll('.slide h2, .slide p, .slide .eyebrow, .slide .big, .slide .facts span, .slide .steps span, .slide .layers strong, .slide .layers span, .slide .links div'); },
+    toggleEditMode() {
+        this.isActive = !this.isActive;
+        this.targets().forEach((el) => el.setAttribute('contenteditable', this.isActive ? 'true' : 'false'));
+        document.getElementById('editToggle').classList.toggle('active', this.isActive);
+        if (!this.isActive) this.save();
+    },
+    save() {
+        localStorage.setItem(this.key, JSON.stringify([...this.targets()].map((el) => el.innerHTML)));
+    },
+    restore() {
+        const saved = JSON.parse(localStorage.getItem(this.key) || 'null');
+        if (!saved) return;
+        const els = this.targets();
+        if (saved.length !== els.length) return;
+        els.forEach((el, i) => (el.innerHTML = saved[i]));
+    },
+    download() {
+        this.targets().forEach((el) => el.removeAttribute('contenteditable'));
+        const blob = new Blob(['<!DOCTYPE html>\n' + document.documentElement.outerHTML], { type: 'text/html' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'mahjong-pitch.html';
+        a.click();
+        if (this.isActive) this.targets().forEach((el) => el.setAttribute('contenteditable', 'true'));
+    }
+};
+editor.restore();
+
+const hotzone = document.querySelector('.edit-hotzone');
+const editToggle = document.getElementById('editToggle');
+let hideTimeout = null;
+editToggle.addEventListener('click', () => editor.toggleEditMode());
+hotzone.addEventListener('click', () => editor.toggleEditMode());
+hotzone.addEventListener('mouseenter', () => { clearTimeout(hideTimeout); editToggle.classList.add('show'); });
+hotzone.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+editToggle.addEventListener('mouseenter', () => clearTimeout(hideTimeout));
+editToggle.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+document.addEventListener('keydown', (e) => {
+    if ((e.key === 'e' || e.key === 'E') && !e.target.isContentEditable && !e.metaKey && !e.ctrlKey) editor.toggleEditMode();
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); editor.save(); editor.download(); }
+});
+document.addEventListener('input', () => editor.isActive && editor.save());
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 {
   "name": "majong_project",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "main": "www/index.html",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
